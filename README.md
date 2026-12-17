@@ -22,6 +22,8 @@ SPDX-License-Identifier: EUPL-1.2
 [![Conventional Commits](https://img.shields.io/badge/Commits-Conventional-8b5cf6?style=for-the-badge&logo=conventionalcommits&logoColor=white&labelColor=111a35)](CONTRIBUTING.md)
 <!-- 5 licence -->
 [![License](https://img.shields.io/badge/License-EUPL--1.2-3b82f6?style=for-the-badge&labelColor=111a35)](LICENSES/EUPL-1.2.txt)
+<!-- 6 support -->
+[![Discord](https://img.shields.io/badge/Discord-join-3b82f6?style=for-the-badge&labelColor=111a35&logo=discord&logoColor=white)](https://discord.gg/xrNmh56vb7)
 
 <div align="center">
 
