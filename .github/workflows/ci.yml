@@ -233,30 +233,10 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Mutate the changed code
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          cargo mutants --version
-          git diff "$BASE_SHA...$HEAD_SHA" -- '*.rs' > "$RUNNER_TEMP/pr.diff"
-          if [ ! -s "$RUNNER_TEMP/pr.diff" ]; then
-            echo "No Rust change; nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          cargo mutants --in-diff "$RUNNER_TEMP/pr.diff" --timeout 300 \
-            --all-features --cargo-arg=--locked -o "$RUNNER_TEMP"
-
-      - name: Summarise missed mutants
-        if: always()
-        run: |
-          out="$RUNNER_TEMP/mutants.out"
-          [ -d "$out" ] || exit 0
-          for kind in caught missed timeout unviable; do
-            printf '%s: %s\n' "$kind" "$(wc -l < "$out/$kind.txt")"
-          done >> "$GITHUB_STEP_SUMMARY"
-          if [ -s "$out/missed.txt" ]; then
-            { echo '```'; cat "$out/missed.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          fi
+        uses: plurano/horistes/actions/rust-mutation@22c7bd8011be8283cdfc6a0a2951d725bb147999  # 2026-12-12
+        with:
+          base-sha: ${{ github.event.pull_request.base.sha }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
 
   semver:
     name: Public API (cargo-semver-checks)

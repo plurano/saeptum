@@ -7,3 +7,18 @@ reviews:
     drafts: true
     base_branches:
       - .*
+  path_instructions:
+    - path: "**"
+      instructions: |-
+        Use a CI job as evidence for `make verify-all` only when a workflow
+        under .github/workflows has a step running `make verify-all`, and
+        only when that step ran and passed on the pull request head; a run
+        in which the step was skipped is no evidence. Saeptum's CI has no
+        such step today and runs only some of its targets: ci.yml covers
+        licences, advisories, complexity, nosec-reasons, required-checks,
+        planted-crates, fetch-release and semver-scope, and reuse.yml
+        covers REUSE licensing. compile-context-verify, caveman-sources,
+        audit, test and mutant-exclusions have no CI job, so they need
+        separate evidence, such as a local `make verify-all` run.
+        AGENTS.md and CLAUDE.md turn-end rules bind coding agents working
+        in this repository, not the CodeRabbit reviewer.
