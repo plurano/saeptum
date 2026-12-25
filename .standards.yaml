@@ -33,6 +33,7 @@ overrides:
     # can approve. Restore independent when a second maintainer or a review
     # bot can.
     review_mode: single_maintainer
+    merge_queue: true
     require_extra_approval_for_unattributed_changes: true
     # The two pull-request-only gates of ci.yml. Their jobs run only when
     # github.event_name is pull_request, a condition workflow discovery
