@@ -82,8 +82,8 @@ fn socket2_is_pinned_once_and_locked() -> Fallible {
     Ok(())
 }
 
-/// Boundary: `libc` is pinned once, at the workspace root, at the version
-/// `socket2` already locks.
+/// Boundary: `libc` is pinned once, at the workspace root, and the lock holds
+/// one `libc` for the whole workspace, `socket2` included.
 #[test]
 fn libc_is_pinned_once_and_locked() -> Fallible {
     let root = read("Cargo.toml")?;
@@ -92,7 +92,10 @@ fn libc_is_pinned_once_and_locked() -> Fallible {
         .filter(|line| line.starts_with("libc = "))
         .count();
     assert_eq!(pins, 1, "libc is pinned exactly once");
-    assert!(root.contains("libc = { version = \"0.2.191\""));
-    assert!(read("Cargo.lock")?.contains("name = \"libc\"\nversion = \"0.2.191\""));
+    assert!(root.contains("libc = { version = \"0.2."));
+    let lock = read("Cargo.lock")?;
+    let locked = lock.matches("\nname = \"libc\"\n").count();
+    assert_eq!(locked, 1, "the lock holds exactly one libc");
+    assert!(lock.contains("\nname = \"libc\"\nversion = \"0.2."));
     Ok(())
 }
