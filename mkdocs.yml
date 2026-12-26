@@ -87,3 +87,25 @@ validation:
     not_found: warn
     anchors: warn
     unrecognized_links: warn
+
+exclude_docs: |
+  /requirements.in
+  /requirements.txt
+  /adr/0000-template.md
+
+nav:
+  - Home: index.md
+  - Start: getting-started.md
+  - Guide:
+      - saeptum-capsule: capsule.md
+      - saeptum-microvm: microvm.md
+  - Reference:
+      - Development: development.md
+  - Decisions:
+      - Architecture decisions: adr/README.md
+  - Status:
+      - Roadmap: roadmap.md
+
+copyright: >-
+  Code licence: EUPL-1.2. Documentation licence: EUPL-1.2.
+  Fonts under docs/assets/fonts: OFL-1.1.

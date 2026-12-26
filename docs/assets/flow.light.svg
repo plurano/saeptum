@@ -1,0 +1,53 @@
+<!--
+SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+SPDX-License-Identifier: EUPL-1.2
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 496" role="img" aria-label="Saeptum sandbox admission and Firecracker execution flow">
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <g fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 200 80 L 200 114" marker-end="url(#arrow)"/>
+    <path d="M 200 180 L 200 214" marker-end="url(#arrow)"/>
+    <path d="M 360 148 L 560 148 L 560 214" marker-end="url(#arrow)"/>
+    <path d="M 560 280 L 560 314" marker-end="url(#arrow)"/>
+    <path d="M 360 348 L 398 348" marker-end="url(#arrow)"/>
+    <path d="M 560 380 L 560 414" marker-end="url(#arrow)"/>
+  </g>
+
+  <g fill="#ffffff" stroke-width="2">
+    <rect x="40" y="16" width="320" height="64" rx="8" stroke="#0891b2"/>
+    <rect x="40" y="116" width="320" height="64" rx="8" stroke="#7c3aed"/>
+    <rect x="40" y="216" width="320" height="64" rx="8" stroke="#7c3aed"/>
+    <rect x="400" y="216" width="320" height="64" rx="8" stroke="#2563eb"/>
+    <rect x="40" y="316" width="320" height="64" rx="8" stroke="#0891b2"/>
+    <rect x="400" y="316" width="320" height="64" rx="8" stroke="#2563eb"/>
+    <rect x="400" y="416" width="320" height="64" rx="8" stroke="#2563eb"/>
+  </g>
+
+  <g font-family="Inter, ui-sans-serif, sans-serif" font-size="14" fill="#0f172a" text-anchor="middle">
+    <text x="200" y="43" font-weight="600">MicroVmRequest</text>
+    <text x="200" y="63">Label, GuestMemoryMib, VmmIdentity</text>
+
+    <text x="200" y="143" font-weight="600">saeptum-capsule: MicroVmController</text>
+    <text x="200" y="163">validates bounds and 64-row limit</text>
+
+    <text x="200" y="243" font-weight="600">SandboxError refusal</text>
+    <text x="200" y="263">no process or socket started</text>
+
+    <text x="560" y="243" font-weight="600">Admitted MicroVmInstance</text>
+    <text x="560" y="263">assigns VmId and VsockCid</text>
+
+    <text x="200" y="343" font-weight="600">Caller Launch paths</text>
+    <text x="200" y="363">Firecracker, kernel, initramfs</text>
+
+    <text x="560" y="343" font-weight="600">saeptum-microvm: RunningVm::start</text>
+    <text x="560" y="363">boots Firecracker with --no-api</text>
+
+    <text x="560" y="443" font-weight="600">RunningVm::exchange and stop</text>
+    <text x="560" y="463">bounded vsock line, kill and reap</text>
+  </g>
+</svg>
