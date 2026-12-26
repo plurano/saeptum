@@ -79,7 +79,7 @@ time budget
 | :--- | :--- | :--- | :--- |
 | `VCPU_COUNT` | `1` | vCPUs configured per microVM (`smt: false`) | [`config.rs`](../crates/saeptum-microvm/src/config.rs) |
 | `MAX_SOCKET_PATH_BYTES` | `107` bytes | Longest `AF_UNIX` path accepted for `v.sock` | [`config.rs`](../crates/saeptum-microvm/src/config.rs) |
-| `BOOT_BUDGET` | `10` s | Deadline from process spawn to guest vsock acceptance | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
+| `BOOT_BUDGET` | `10` s | Deadline from process spawn to guest vsock acceptance; every `exchange` that starts later is refused | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `HANDSHAKE_BUDGET` | `1` s | Read and write budget for one `CONNECT` / `OK` handshake | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `EXCHANGE_BUDGET` | `5` s | Host budget for sending one request and reading one answer | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `STOP_BUDGET` | `5` s | Deadline to reap a killed Firecracker process | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |

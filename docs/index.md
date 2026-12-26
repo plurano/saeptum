@@ -13,7 +13,8 @@ hide:
 # Saeptum
 
 Saeptum is a Rust library for running a job inside a sandbox with fixed bounds.
-Rust programs use it when untrusted or heavy jobs need every limit written down.
+It is for Rust programs whose untrusted or heavy jobs need every limit written
+down.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [Read the guide](capsule.md){ .md-button }

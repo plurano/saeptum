@@ -44,15 +44,15 @@ None of the items below is implemented in this repository today:
 
 ## Recorded maintenance deadlines
 
-Two dated category D exceptions in the repository carry explicit expiry dates:
+Dated exceptions in the repository carry explicit expiry dates:
 
 - `write_through_mapping` in
   [`crates/saeptum-microvm/src/guest/boot.rs`](../crates/saeptum-microvm/src/guest/boot.rs)
   (the workspace's one `unsafe` block, for mapping Firecracker's boot-timer
   page) expires on `2027-02-14` and is enforced by
   [`crates/saeptum-microvm/tests/unsafe_exception.rs`](../crates/saeptum-microvm/tests/unsafe_exception.rs).
-- Governance and mutant-exclusion entries in
-  [`.standards.yaml`](../.standards.yaml) and
-  [`.cargo/mutants.toml`](../.cargo/mutants.toml) carry expiry dates in January
-  and February 2027, checked by
+- The mutant exclusions in [`.cargo/mutants.toml`](../.cargo/mutants.toml) carry
+  expiry dates, checked by
   [`tools/check_mutant_exclusions.py`](../tools/check_mutant_exclusions.py).
+- The exceptions in [`.standards.yaml`](../.standards.yaml) carry an `expires`
+  date each, in January and February 2027.

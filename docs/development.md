@@ -74,18 +74,21 @@ ruleset required-check alignment
 public-API semver checks ([`tools/semver_scope.py`](../tools/semver_scope.py)),
 and cyclomatic complexity ([`tools/complexity/run.py`](../tools/complexity/run.py)).
 
-On pull requests and pushes to `main`, three workflows run under
-`.github/workflows/`:
+Four workflows run under `.github/workflows/`. The first two run on pull
+requests and on pushes to `main`:
 
 - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): `cargo fmt`,
   `cargo clippy --all-targets --all-features -- -D warnings`,
   `cargo test --all-features` with `RUSTFLAGS="-D warnings"`, `make licences`,
-  `make advisories`, `make complexity`, `cargo-mutants` on changed code, and
-  `cargo-semver-checks` for `x86_64-unknown-linux-gnu` and
-  `aarch64-unknown-linux-gnu`.
+  `make advisories` and `make complexity`. On pull requests only, also
+  `cargo-mutants` on changed code and `cargo-semver-checks` for
+  `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`.
 - [`.github/workflows/reuse.yml`](../.github/workflows/reuse.yml): REUSE
   licensing compliance against [`REUSE.toml`](../REUSE.toml) and `LICENSES/`.
-- [`.github/workflows/docs.yml`](../.github/workflows/docs.yml): unit tests for
+
+The other two build and publish this site:
+
+- [`.github/workflows/docs.yml`](../.github/workflows/docs.yml): on pull requests, unit tests for
   [`tools/docs/repo_links.py`](../tools/docs/repo_links.py) and
   `mkdocs build --strict`.
 - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml): runs that

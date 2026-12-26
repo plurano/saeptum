@@ -9,18 +9,18 @@ SPDX-License-Identifier: EUPL-1.2
     <img src="docs/assets/saeptum-readme-banner.svg" alt="Saeptum — Rust library for running a job inside a sandbox with fixed bounds" height="120" />
   </p>
 
+Saeptum is a Rust library for running a job inside a sandbox with fixed bounds.
+
 [![Release: none yet](https://img.shields.io/badge/release-none_yet-94a3b8?style=for-the-badge&labelColor=111a35)](https://plurano.github.io/saeptum/roadmap/)
 [![CI](https://img.shields.io/github/actions/workflow/status/plurano/saeptum/ci.yml?branch=main&label=CI&style=for-the-badge&labelColor=111a35)](https://github.com/plurano/saeptum/actions/workflows/ci.yml)
-[![Standards: HISS adopted](https://img.shields.io/badge/standards-HISS_adopted-06b6d4?style=for-the-badge&labelColor=111a35)](AGENTS.md)
 [![Licence: EUPL-1.2](https://img.shields.io/badge/licence-EUPL--1.2-3b82f6?style=for-the-badge&labelColor=111a35)](LICENSES/EUPL-1.2.txt)
-[![Discord](https://img.shields.io/badge/Discord-join-3b82f6?style=for-the-badge&labelColor=111a35&logo=discord&logoColor=white)](https://discord.gg/xrNmh56vb7)
 
 [Documentation](https://plurano.github.io/saeptum/) · [Getting started](https://plurano.github.io/saeptum/getting-started/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Decisions](docs/adr/README.md)
 
 </div>
 
-Saeptum is a Rust library for running a job inside a sandbox with fixed bounds.
-Rust programs use it when untrusted or heavy jobs need every limit written down.
+It is for Rust programs whose untrusted or heavy jobs need every limit written
+down.
 
 > **Status:** early, no release and no published crate yet.
 >
@@ -86,7 +86,7 @@ run --> io
 | [saeptum-capsule](https://plurano.github.io/saeptum/capsule/) | Bounded controllers, fixed limits, main types and non-goals |
 | [saeptum-microvm](https://plurano.github.io/saeptum/microvm/) | Firecracker KVM runner, hybrid vsock exchange, deadlines and limits |
 | [Development](https://plurano.github.io/saeptum/development/) | Workspace layout, lint rules, HISS invariants and verification gates |
-| [Decisions](https://plurano.github.io/saeptum/adr/) | Architectural decision records |
+| [Decisions](https://plurano.github.io/saeptum/adr/) | Index and rules of decision records; none is recorded yet |
 | [Roadmap](https://plurano.github.io/saeptum/roadmap/) | What moved from Aegis OS and which backends, bindings and releases are planned |
 
 ## The name
@@ -106,6 +106,13 @@ Licensed under the European Union Public Licence 1.2
 ([LICENSES/EUPL-1.2.txt](LICENSES/EUPL-1.2.txt)). The repository follows the
 [REUSE](https://reuse.software) specification. Fonts under `docs/assets/fonts`
 are licensed under OFL-1.1 ([LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt)).
+
+## Checks and community
+
+<!-- markdownlint-disable MD013 -->
+[![Standards: HISS adopted](https://img.shields.io/badge/standards-HISS_adopted-06b6d4?style=for-the-badge&labelColor=111a35)](AGENTS.md)
+[![Community: Discord hub](https://img.shields.io/badge/community-Discord_hub-8b5cf6?style=for-the-badge&labelColor=111a35)](https://discord.gg/xrNmh56vb7)
+<!-- markdownlint-enable MD013 -->
 
 ## Governance
 
