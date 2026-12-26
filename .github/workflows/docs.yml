@@ -4,14 +4,12 @@
 name: Docs site
 
 # Every pull request builds the site in strict mode, so a dead link or a
-# missing page fails there. Only a push to main publishes it.
+# missing page fails there. pages.yml reuses this build and publishes it.
 'on':
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
   merge_group:
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -56,24 +54,3 @@ jobs:
         if: github.event_name == 'push'
         with:
           path: site
-
-  deploy:
-    name: Publish to GitHub Pages
-    if: github.event_name == 'push'
-    needs: build
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    # Pages takes one deployment at a time, and one that writes is not stopped.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        # yamllint disable-line rule:line-length
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

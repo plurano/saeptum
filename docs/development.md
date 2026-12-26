@@ -87,8 +87,9 @@ On pull requests and pushes to `main`, three workflows run under
   licensing compliance against [`REUSE.toml`](../REUSE.toml) and `LICENSES/`.
 - [`.github/workflows/docs.yml`](../.github/workflows/docs.yml): unit tests for
   [`tools/docs/repo_links.py`](../tools/docs/repo_links.py) and
-  `mkdocs build --strict`, publishing `site/` to GitHub Pages on pushes to
-  `main`.
+  `mkdocs build --strict`.
+- [`.github/workflows/pages.yml`](../.github/workflows/pages.yml): runs that
+  build on pushes to `main` and publishes `site/` to GitHub Pages.
 
 ## Documentation site build
 
