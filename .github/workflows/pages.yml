@@ -12,8 +12,8 @@ name: Publish the site
 permissions:
   contents: read
 
-# Runs on main go one after the other and are not stopped, so an older site
-# never replaces a newer one.
+# Runs go one after the other, each with the branch as it is then (docs.yml).
+# To repeat a run, re-run all jobs: the last job alone publishes the old build.
 concurrency:
   group: pages
   cancel-in-progress: false
