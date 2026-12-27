@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Tests of the link hook: python3 -m unittest discover -s tools/docs."""
 
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
-from repo_links import _Links, on_post_page, on_post_template, resolve
+from repo_links import _Links, on_config, on_page_markdown, on_post_page, on_post_template, resolve
 
 FORGE = "https://forge.example/owner/name"
 PUBLISHED = frozenset({"index.md", "adr/README.md", "adr/0001-first.md", "guide.md"})
@@ -72,6 +74,51 @@ class LinksTest(unittest.TestCase):
         _Links(None, SimpleNamespace(rewrite=lambda value: f"{FORGE}/{value}")).run(root)
         self.assertEqual(root.find("a").get("href"), f"{FORGE}/../internal/x.go")
         self.assertEqual(root.find("img").get("src"), "../internal/x.svg")
+
+
+class StateTest(unittest.TestCase):
+    """The hook reads the site configuration and the files the site holds."""
+
+    def setUp(self):
+        """Create a small repository with one source file and one draft page."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for name in ("docs/guide.md", "docs/draft.md", "src/lib.rs"):
+            (self.root / name).parent.mkdir(exist_ok=True)
+            (self.root / name).write_text("", encoding="utf-8")
+
+    def config(self, **changes):
+        """Return a site configuration of that repository with changes."""
+        return {
+            "config_file_path": str(self.root / "mkdocs.yml"),
+            "docs_dir": str(self.root / "docs"),
+            "repo_url": f"{FORGE}/",
+            "edit_uri": "edit/trunk/docs/",
+            "markdown_extensions": [],
+        } | changes
+
+    def test_page_links_use_the_branch_and_the_published_files(self):
+        """The branch comes from edit_uri, and an excluded page counts as unpublished."""
+        config = on_config(self.config())
+        (state,) = config["markdown_extensions"]
+        files = [
+            SimpleNamespace(src_uri=name, inclusion=SimpleNamespace(is_excluded=lambda out=out: out))
+            for name, out in (("guide.md", False), ("draft.md", True))
+        ]
+        page = SimpleNamespace(file=SimpleNamespace(src_uri="guide.md"))
+        self.assertEqual(on_page_markdown("text", page, config, files), "text")
+        self.assertEqual(state.rewrite("guide.md"), "guide.md")
+        self.assertEqual(state.rewrite("draft.md"), f"{FORGE}/blob/trunk/docs/draft.md")
+        self.assertEqual(state.rewrite("../src/lib.rs"), f"{FORGE}/blob/trunk/src/lib.rs")
+        self.assertEqual(state.rewrite("../src"), f"{FORGE}/tree/trunk/src")
+        self.assertEqual(state.rewrite("../src/gone.rs"), "../src/gone.rs")
+
+    def test_configuration_without_address_or_branch_is_refused(self):
+        """Without a forge address or a branch the build stops."""
+        for changes in ({"repo_url": None}, {"edit_uri": None}, {"edit_uri": "edit"}):
+            with self.subTest(changes), self.assertRaisesRegex(ValueError, "repo_url and edit_uri"):
+                on_config(self.config(**changes))
 
 
 class RepositoryFactsTest(unittest.TestCase):

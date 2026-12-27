@@ -70,8 +70,8 @@ exists yet.
   recursion and unchecked unwrap calls, and every framed read or process wait
   carries a count cap and a time budget.
 - **[Recorded boundaries](roadmap.md)** — the codebase links no WebAssembly
-  engine, uses no jailer, claims no microVM boot-time or memory-footprint
-  figure, and marks unfinished backends as planned.
+  engine, uses no jailer, names the run behind each
+  [measured figure](capsule.md), and marks unfinished backends as planned.
 
 </div>
 

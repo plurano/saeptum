@@ -9,7 +9,7 @@ SPDX-License-Identifier: EUPL-1.2
     <img src="docs/assets/saeptum-readme-banner.svg" alt="Saeptum — Rust library for running a job inside a sandbox with fixed bounds" height="120" />
   </p>
 
-Saeptum is a Rust library for running a job inside a sandbox with fixed bounds.
+Saeptum is a Rust library for programs that run untrusted or heavy jobs inside a sandbox with fixed bounds.
 
 [![Release: none yet](https://img.shields.io/badge/release-none_yet-94a3b8?style=for-the-badge&labelColor=111a35)](https://plurano.github.io/saeptum/roadmap/)
 [![CI](https://img.shields.io/github/actions/workflow/status/plurano/saeptum/ci.yml?branch=main&label=CI&style=for-the-badge&labelColor=111a35)](https://github.com/plurano/saeptum/actions/workflows/ci.yml)
@@ -19,8 +19,8 @@ Saeptum is a Rust library for running a job inside a sandbox with fixed bounds.
 
 </div>
 
-It is for Rust programs whose untrusted or heavy jobs need every limit written
-down.
+Memory, labels and capabilities are checked against fixed limits before a job
+starts, and every wait has a time budget.
 
 > **Status:** early, no release and no published crate yet.
 >
