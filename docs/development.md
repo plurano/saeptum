@@ -23,7 +23,7 @@ globbing `crates/*`, enforced by
   file-reading and bounded source-walk helpers (`public-api = false`, excluded
   from `cargo-semver-checks` by [`tools/semver_scope.py`](../tools/semver_scope.py)).
 
-[`Cargo.toml`](../Cargo.toml) declares Rust `1.100.1` and edition `2024`, and
+[`Cargo.toml`](../Cargo.toml) declares Rust `1.101.0` and edition `2024`, and
 [`rust-toolchain.toml`](../rust-toolchain.toml) pins the same channel.
 Formatting follows [`rustfmt.toml`](../rustfmt.toml) (`max_width = 100`,
 Unix newlines).

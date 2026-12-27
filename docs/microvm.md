@@ -29,8 +29,8 @@ moved from Aegis OS `aegis-vesta-sandbox`
   socket until `BOOT_BUDGET` has passed, completes Firecracker's `CONNECT <port>\n` /
   `OK <port>\n` handshake, sends one single-line UTF-8 request, reads one
   bounded answer line, and turns a guest `ERROR <reason>` line into
-  `MicroVmError::Refused`. `EXCHANGE_BUDGET` applies to the write and to the
-  read separately, so it is no limit for the whole exchange
+  `MicroVmError::Refused`. `EXCHANGE_BUDGET` applies to each socket write
+  and, separately, to reading the answer, so it is no limit for the exchange
   ([`crates/saeptum-microvm/src/vm.rs`](../crates/saeptum-microvm/src/vm.rs),
   [`crates/saeptum-microvm/src/line.rs`](../crates/saeptum-microvm/src/line.rs)).
 - **Deterministic teardown**: `RunningVm::stop` kills the child process, reaps

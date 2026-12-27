@@ -11,7 +11,7 @@ and there is no release yet, so you build from a Git checkout.
 
 ## Toolchain
 
-The workspace declares Rust `1.100.1` and edition `2024` in
+The workspace declares Rust `1.101.0` and edition `2024` in
 [`Cargo.toml`](../Cargo.toml) and pins the same channel with `rustfmt` and
 `clippy` in [`rust-toolchain.toml`](../rust-toolchain.toml).
 
