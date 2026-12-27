@@ -29,8 +29,8 @@ git clone https://github.com/plurano/saeptum && cd saeptum \
 ```
 
 Every test binary and the doctest suite end with `test result: ok.`. That run
-covers table bounds, typed refusals, wire encoding, zero-allocation checks on
-decision paths
+covers table bounds, typed refusals, wire encoding, checks that the
+types on decision paths are `Copy` and keep a fixed size
 ([`crates/saeptum-capsule/tests/allocation_bounds.rs`](../crates/saeptum-capsule/tests/allocation_bounds.rs)),
 and the source sweep that refuses process, filesystem and socket identifiers
 ([`crates/saeptum-capsule/tests/stubbed_effects.rs`](../crates/saeptum-capsule/tests/stubbed_effects.rs)).

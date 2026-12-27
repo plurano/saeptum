@@ -12,6 +12,7 @@ from repo_links import (
     _Links,
     on_config,
     on_page_markdown,
+    on_post_build,
     on_post_page,
     on_post_template,
     resolve,
@@ -169,6 +170,14 @@ class OtherHostsTest(unittest.TestCase):
             '<img alt="x" src="//example.org/x.svg">',
             "<script src=https://example.org/x.js></script>",
             '<source media="print" srcset="https://example.org/x.png 2x">',
+            '<img alt="x" srcset="x.png 1x, https://example.org/x.png 2x">',
+            '<link rel="stylesheet" href="https://example.org/x.css">',
+            '<link rel="alternate stylesheet" href="https://example.org/x.css">',
+            '<link rel="preconnect" href="https://example.org">',
+            '<object data="https://example.org/x.svg"></object>',
+            '<svg><image href="https://example.org/x.svg"/></svg>',
+            '<p style="background: url(https://example.org/x.png)">x</p>',
+            '<style>@import "https://example.org/x.css";</style>',
         ):
             with self.subTest(html), self.assertRaisesRegex(ValueError, "guide.md loads"):
                 on_post_page(html, page=PAGE, config=None)
@@ -181,10 +190,25 @@ class OtherHostsTest(unittest.TestCase):
             "![x](assets/x.svg#only-dark)",
             "[x](https://example.org/x.svg)",
             '    <img src="https://example.org/x.svg">',
+            '<link rel="canonical" href="https://example.org/guide/">',
+            '<img alt="x" srcset="x.png 1x, y.png 2x">',
+            '<!-- <img src="https://example.org/x.svg"> -->',
+            "<style>p { background: url(x.png) }</style><p>url(https://example.org/x.png)</p>",
         ):
             with self.subTest(text):
                 html = Markdown().convert(text)
                 self.assertEqual(on_post_page(html, page=PAGE, config=None), html)
+
+    def test_style_sheets_of_the_site_are_checked(self):
+        """A style sheet may use its own files and none from another host."""
+        with tempfile.TemporaryDirectory() as folder:
+            sheet = Path(folder) / "assets" / "site.css"
+            sheet.parent.mkdir()
+            sheet.write_text("p { background: url('../x.png') }", encoding="utf-8")
+            on_post_build({"site_dir": folder})
+            sheet.write_text("p { background: url('//example.org/x.png') }", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "assets/site.css loads //example.org/x.png"):
+                on_post_build({"site_dir": folder})
 
 
 if __name__ == "__main__":

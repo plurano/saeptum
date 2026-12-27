@@ -7,13 +7,14 @@ files and unpublished pages with relative paths. The site does not hold those
 files. This hook rewrites such a link to the file's address on the forge when
 the file exists, and a link to a directory to that directory's page when it has
 one. A link whose target does not exist stays as it is, so `mkdocs build
---strict` still refuses it, and so it does with a missing picture. A page that
-loads a picture or a script from another host stops the build: every reader's
-browser would call that host.
+--strict` still refuses it, and so it does with a missing picture. A page or a
+style sheet that loads a file from another host stops the build: every
+reader's browser would call that host.
 """
 
 import posixpath
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -133,24 +134,81 @@ def without_repository_facts(html):
     return html.replace(_REPOSITORY_FACTS, "")
 
 
-# An element that loads its source as soon as the page opens. MkDocs checks
-# relative addresses only, so it accepts one of these with another host.
-_LOADS_FROM_HOST = re.compile(
-    r"""<(?:audio|embed|iframe|img|script|source|track|video)\b[^>]*?"""
-    r"""\s(?:src|srcset|poster)\s*=\s*["']?\s*((?:https?:)?//[^\s"'>]+)""",
-    re.IGNORECASE,
+# MkDocs checks relative addresses only, so it accepts a file from another host.
+_OTHER_HOST = re.compile(r"\s*(?:https?:)?[/\\]{2}", re.IGNORECASE)
+_CSS_ADDRESS = re.compile(r"""(?:url\(|@import)\s*["']?\s*([^\s"')]+)""", re.IGNORECASE)
+_LOADING_ATTRIBUTES = frozenset({"background", "poster", "src"})
+_LOADING_ELEMENTS = frozenset(
+    {
+        ("feimage", "href"),
+        ("feimage", "xlink:href"),
+        ("image", "href"),
+        ("image", "xlink:href"),
+        ("object", "data"),
+        ("use", "href"),
+        ("use", "xlink:href"),
+    }
 )
+# The browser only notes these relations of a <link>. It may fetch any other.
+_NOTED_RELATIONS = frozenset({"alternate", "author", "canonical", "edit", "help", "license", "me", "next", "prev"})
+
+
+class _Loads(HTMLParser):
+    """Collects the addresses a page loads as soon as it opens."""
+
+    def __init__(self):
+        """Start with no address."""
+        super().__init__()
+        self.addresses = []
+        self.in_style = False
+
+    def handle_starttag(self, tag, attrs):
+        """Collect the addresses in the attributes of one element."""
+        self.in_style = tag == "style"
+        for name, value in attrs:
+            text = value or ""
+            if name in _LOADING_ATTRIBUTES or (tag, name) in _LOADING_ELEMENTS:
+                self.addresses.append(text)
+            elif name in ("srcset", "imagesrcset"):
+                self.addresses.extend(re.split(r"[\s,]+", text))
+            elif name == "style":
+                self.addresses.extend(_CSS_ADDRESS.findall(text))
+        if tag == "link":
+            self.add_link(dict(attrs))
+
+    def handle_endtag(self, tag):
+        """Leave the style element."""
+        self.in_style = False
+
+    def handle_data(self, data):
+        """Collect the addresses in a style element."""
+        if self.in_style:
+            self.addresses.extend(_CSS_ADDRESS.findall(data))
+
+    def add_link(self, attributes):
+        """Collect the address of a link element the browser may fetch."""
+        relations = (attributes.get("rel") or "").lower().split()
+        if not _NOTED_RELATIONS.issuperset(relations):
+            self.addresses.append(attributes.get("href") or "")
+
+
+def _refuse(addresses, name):
+    """Raise ValueError for the first address on another host."""
+    for address in addresses:
+        if _OTHER_HOST.match(address):
+            raise ValueError(f"{name} loads {address.strip()}; keep the file under docs/")
 
 
 def refuse_other_hosts(html, name):
     """Raise ValueError when the page called name loads a file from another host."""
-    found = _LOADS_FROM_HOST.search(html)
-    if found:
-        raise ValueError(f"{name} loads {found.group(1)}; keep the file under docs/")
+    loads = _Loads()
+    loads.feed(html)
+    loads.close()
+    _refuse(loads.addresses, name)
 
 
 def on_post_page(output, page, config):  # pylint: disable=unused-argument
-    """Refuse media and scripts from another host and drop the repository facts."""
+    """Refuse files from another host and drop the repository facts."""
     refuse_other_hosts(output, page.file.src_uri)
     return without_repository_facts(output)
 
@@ -159,3 +217,10 @@ def on_post_template(output_content, template_name, config):  # pylint: disable=
     """Do the same for pages without Markdown, such as the 404 page."""
     refuse_other_hosts(output_content, template_name)
     return without_repository_facts(output_content)
+
+
+def on_post_build(config):
+    """Refuse a style sheet of the built site that loads a file from another host."""
+    site = Path(config["site_dir"])
+    for sheet in sorted(site.rglob("*.css")):
+        _refuse(_CSS_ADDRESS.findall(sheet.read_text(encoding="utf-8")), sheet.relative_to(site).as_posix())
