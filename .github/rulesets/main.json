@@ -55,6 +55,9 @@
             "context": "test"
           },
           {
+            "context": "Docs site build"
+          },
+          {
             "context": "Licence / REUSE lint"
           },
           {

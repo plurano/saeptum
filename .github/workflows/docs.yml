@@ -1,0 +1,59 @@
+---
+# SPDX-FileCopyrightText: 2026 lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+name: Docs site
+
+# Every pull request builds the site in strict mode, so a dead link or a
+# missing page fails there. pages.yml reuses this build and publishes it.
+'on':
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Docs site build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    concurrency:
+      group: docs-build-${{ github.event.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Stop on a draft pull request
+        if: github.event.pull_request.draft == true
+        shell: bash
+        env:
+          TITLE: Gate not run on a draft
+          MESSAGE: >-
+            The gate did not run because the pull request is a draft.
+            It runs when the pull request is marked ready for review.
+        run: |
+          echo "::error title=$TITLE::$MESSAGE"
+          echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      # yamllint disable-line rule:line-length
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # A publish run builds the branch as it is then, so a late or repeated
+          # run cannot bring back an older site.
+          ref: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          persist-credentials: false
+      # yamllint disable-line rule:line-length
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.14.11'
+      - name: Install MkDocs Material
+        run: pip install --require-hashes -r docs/requirements.txt
+      - name: Test the link hook
+        run: python3 -m unittest discover -s tools/docs
+      - name: Build the site
+        run: mkdocs build --strict
+      # yamllint disable-line rule:line-length
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        if: github.event_name == 'push'
+        with:
+          path: site
