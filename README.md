@@ -6,57 +6,65 @@ SPDX-License-Identifier: EUPL-1.2
 <!-- markdownlint-disable MD013 MD023 MD033 MD036 MD041 -->
 <div align="center">
   <p>
-    <img src="docs/assets/saeptum-readme-banner.svg" alt="Saeptum — Rust library for running a job inside a sandbox with fixed bounds" height="120" />
+    <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/readme-phone.png">
+    <img src="docs/assets/readme.png" width="100%" alt="Saeptum, a glass dome enclosing a workshop">
+  </picture>
   </p>
+</div>
 
-Saeptum is a Rust library for programs that run untrusted or heavy jobs inside a sandbox with fixed bounds.
+# Saeptum
+
+Saeptum is a Rust library that checks sandbox limits and launches Firecracker microVMs.
 
 [![Release: none yet](https://img.shields.io/badge/release-none_yet-94a3b8?style=for-the-badge&labelColor=111a35)](https://plurano.github.io/saeptum/roadmap/)
 [![CI](https://img.shields.io/github/actions/workflow/status/plurano/saeptum/ci.yml?branch=main&label=CI&style=for-the-badge&labelColor=111a35)](https://github.com/plurano/saeptum/actions/workflows/ci.yml)
 [![Licence: EUPL-1.2](https://img.shields.io/badge/licence-EUPL--1.2-3b82f6?style=for-the-badge&labelColor=111a35)](LICENSES/EUPL-1.2.txt)
 
-[Documentation](https://plurano.github.io/saeptum/) · [Getting started](https://plurano.github.io/saeptum/getting-started/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Decisions](docs/adr/README.md)
+## First check without KVM
 
-</div>
-
-Requests are checked against fixed limits: memory and labels for microVMs and
-capsules, capabilities for capsules. Each wait has a time budget: one socket
-write to the guest, reading the answer, and one attempt to stop the process. A
-long request can take several writes.
-
-> **Status:** early, no release and no published crate yet.
->
-> - `saeptum-capsule` checks requests against fixed limits. It starts nothing
->   and isolates nothing.
-> - `saeptum-microvm` boots a Firecracker microVM on Linux KVM. You supply the
->   Firecracker binary, the kernel and the initramfs. It uses no jailer.
-> - Planned, not built: a WebAssembly engine, a bubblewrap runner and a Go
->   binding.
->
-> Each crate's documentation states how far its isolation goes; nothing here
-> promises more.
-
-## Why
-
-Separate sandbox implementations grew in Aegis OS and Epitrop, and cluster
-tooling would need another. Saeptum gathers bounded job sandboxing under one
-Rust library so each caller replaces its copy once a release covers it. Every
-table cap, memory range, identifier length and wait for a guest reply is an
-explicit constant or validated type, and admission (`saeptum-capsule`) stays separate from KVM
-process execution (`saeptum-microvm`).
-
-## Start
-
-Run the tests of `saeptum-capsule`. They need the pinned Rust toolchain and no
-KVM:
+With the [pinned Rust toolchain](rust-toolchain.toml) installed, run the
+capsule tests. You don't need Firecracker or a guest image.
 
 ```bash
-git clone https://github.com/plurano/saeptum && cd saeptum && cargo test -p saeptum-capsule
+git clone https://github.com/plurano/saeptum
+cd saeptum
+cargo test -p saeptum-capsule
 ```
 
-Every line that starts with `test result:` should say `ok`.
+Look for `test result: ok.` in each test summary. For example, the
+[controller test](crates/saeptum-capsule/tests/microvm_controller.rs) fills
+all 64 microVM slots and checks that the controller rejects the 65th request.
+No VM boots during this check.
+
+## What is still experimental
+
+Saeptum has no release yet. Both library crates are unpublished.
+
+- [`saeptum-capsule`](docs/capsule.md) checks labels and memory limits for
+  microVMs and capsules. It records which capabilities a capsule may use.
+  It starts no processes and provides no isolation.
+- [`saeptum-microvm`](docs/microvm.md) boots a Firecracker microVM on Linux
+  with KVM. You supply the Firecracker binary, guest kernel, initramfs and a
+  writable run directory. Firecracker runs under your account without a
+  jailer. The tests do not verify isolation on real hardware.
+  See the [host requirements](docs/getting-started.md) before booting a VM.
+
+The [roadmap](docs/roadmap.md) lists the WebAssembly engine, Linux runner
+using bubblewrap and systemd-run, Kubernetes sandbox and Go binding as
+planned work.
 
 ## How it works
+
+`MicroVmController::spawn` records an accepted request and returns a VM ID.
+Use `get` with that ID to retrieve the `MicroVmInstance`, then pass it to
+`RunningVm::start` with your launch paths. Start each instance only once.
+The controller tracks requests and cannot detect duplicate launches.
+
+Use `RunningVm::exchange` to send one line to the guest and read one line
+back. The runner sets separate time limits for each socket write, for
+reading the reply and for each attempt to stop the process. A long request
+can take several writes.
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif', 'fontSize': '15px', 'primaryColor': '#111a35', 'primaryTextColor': '#e2e8f0', 'primaryBorderColor': '#3b82f6', 'lineColor': '#3b82f6', 'edgeLabelBackground': '#111a35', 'tertiaryColor': '#0b1020'}}}%%
@@ -79,16 +87,22 @@ bin --> run
 run --> io
 ```
 
+## Why Saeptum exists
+
+Aegis OS and Epitrop each built their own sandbox, and cluster tooling needs
+one too. Saeptum aims to give all three a shared Rust library. The two
+library crates came from `aegis-vesta` and `aegis-vesta-sandbox` in Aegis OS.
+
 ## Documentation
 
 | Page | What it answers |
 | :--- | :--- |
 | [Home](https://plurano.github.io/saeptum/) | Overview, current scope and sandbox execution flow |
 | [Getting started](https://plurano.github.io/saeptum/getting-started/) | First check without KVM and host requirements for `saeptum-microvm` |
-| [saeptum-capsule](https://plurano.github.io/saeptum/capsule/) | Bounded controllers, fixed limits, main types and non-goals |
-| [saeptum-microvm](https://plurano.github.io/saeptum/microvm/) | Firecracker KVM runner, hybrid vsock exchange, deadlines and limits |
+| [saeptum-capsule](https://plurano.github.io/saeptum/capsule/) | Request types, limits and reasons a request can fail |
+| [saeptum-microvm](https://plurano.github.io/saeptum/microvm/) | Firecracker setup, guest communication over vsock and time limits |
 | [Development](https://plurano.github.io/saeptum/development/) | Workspace layout, lint rules, HISS invariants and verification gates |
-| [Decisions](https://plurano.github.io/saeptum/adr/) | Index and rules of decision records; none is recorded yet |
+| [Decisions](https://plurano.github.io/saeptum/adr/) | [Decision records](docs/adr/README.md) and how to add one |
 | [Roadmap](https://plurano.github.io/saeptum/roadmap/) | What moved from Aegis OS and which backends, bindings and releases are planned |
 
 ## The name
@@ -101,6 +115,7 @@ in). It is pronounced SYEP-tum in classical Latin, SEP-tum in church Latin.
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and
 [docs/development.md](docs/development.md) before submitting a change.
 [AGENTS.md](AGENTS.md) names `make verify-all` as the local repository check.
+Follow the [security policy](SECURITY.md) to report a vulnerability privately.
 
 ## Licence
 

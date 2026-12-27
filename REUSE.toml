@@ -81,3 +81,10 @@ path = ["docs/assets/fonts/jetbrains-mono/*.woff2", "docs/assets/fonts/jetbrains
 precedence = "override"
 SPDX-FileCopyrightText = "2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
 SPDX-License-Identifier = "OFL-1.1"
+
+# Responsive README artwork from the Plurano design system.
+[[annotations]]
+path = ["docs/assets/readme.png", "docs/assets/readme-phone.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
+SPDX-License-Identifier = "EUPL-1.2"
