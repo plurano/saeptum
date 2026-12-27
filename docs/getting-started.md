@@ -56,8 +56,8 @@ It fetches no artefacts and sets up no host privileges on its own.
 
 ### Caller-supplied `Launch` paths
 
-[`Launch`](../crates/saeptum-microvm/src/vm.rs) takes four UTF-8 filesystem
-paths from the caller:
+[`Launch`](../crates/saeptum-microvm/src/vm.rs) takes four filesystem paths
+from the caller. The kernel, initramfs and socket paths must be UTF-8:
 
 | Field | What the caller supplies | Source |
 | :--- | :--- | :--- |

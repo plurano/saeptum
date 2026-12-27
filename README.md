@@ -36,11 +36,11 @@ down.
 
 ## Why
 
-Separate sandbox implementations grew across Aegis OS, Epitrop and planned
-cluster tooling; Saeptum gathers bounded job sandboxing under one Rust library
-so each caller replaces its copy once a release covers it. Every table cap,
-memory range, identifier length and I/O wait is an explicit constant or
-validated type, and admission (`saeptum-capsule`) stays separate from KVM
+Separate sandbox implementations grew in Aegis OS and Epitrop, and cluster
+tooling would need another. Saeptum gathers bounded job sandboxing under one
+Rust library so each caller replaces its copy once a release covers it. Every
+table cap, memory range, identifier length and wait for a guest reply is an
+explicit constant or validated type, and admission (`saeptum-capsule`) stays separate from KVM
 process execution (`saeptum-microvm`).
 
 ## Start

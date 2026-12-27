@@ -35,8 +35,9 @@ cargo test -p saeptum-capsule
 
 </div>
 
-Today the workspace holds two unpublished Rust crates,
-[`saeptum-capsule`](capsule.md) and [`saeptum-microvm`](microvm.md); no
+Today the workspace holds two unpublished library crates,
+[`saeptum-capsule`](capsule.md) and [`saeptum-microvm`](microvm.md), and an
+internal test helper; no
 release, published crate, WebAssembly engine, bubblewrap runner or Go binding
 exists yet.
 

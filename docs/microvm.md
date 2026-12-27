@@ -69,8 +69,8 @@ states the crate's scope boundaries:
 
 ## Fixed bounds and budgets
 
-Every loop and blocking socket operation carries both a scalar count bound and a
-time budget
+Every loop has a scalar count bound, and every framed read, socket write and
+process wait also has a time budget
 ([`crates/saeptum-microvm/src/vm.rs`](../crates/saeptum-microvm/src/vm.rs),
 [`crates/saeptum-microvm/src/line.rs`](../crates/saeptum-microvm/src/line.rs),
 [`crates/saeptum-microvm/src/guest.rs`](../crates/saeptum-microvm/src/guest.rs)):
