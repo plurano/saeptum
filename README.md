@@ -89,9 +89,13 @@ run --> io
 
 ## Why Saeptum exists
 
-Aegis OS and Epitrop each built their own sandbox, and cluster tooling needs
-one too. Saeptum aims to give all three a shared Rust library. The two
-library crates came from `aegis-vesta` and `aegis-vesta-sandbox` in Aegis OS.
+The [roadmap](docs/roadmap.md) explains why Aegis OS, Epitrop and cluster
+tooling need a shared Rust sandbox. Two crates came from Aegis OS.
+[`aegis-vesta`][capsule-origin] supplied the bounded controllers and
+[`aegis-vesta-sandbox`][microvm-origin] supplied the Firecracker backend.
+
+[capsule-origin]: https://github.com/plurano/saeptum/commit/c2ae195c61806805d1631d5417ab2ce070872a53
+[microvm-origin]: https://github.com/plurano/saeptum/commit/c7ca6b01e47b68a807c60b1c2ef12805fa05a5b4
 
 ## Documentation
 
