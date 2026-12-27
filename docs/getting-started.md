@@ -66,6 +66,11 @@ from the caller. The kernel, initramfs and socket paths must be UTF-8:
 | `initrd` | Initramfs image whose init runs the bounded `AF_VSOCK` guest service (`serve`) | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs), [`guest.rs`](../crates/saeptum-microvm/src/guest.rs) |
 | `run_dir` | Writable directory where each VM creates `vm-<id>/vm.json`, `console.log` and `v.sock` | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 
+Give all four as absolute paths. Firecracker starts inside `<run_dir>/vm-<id>`,
+so it would look for a relative configuration, kernel or initramfs path there
+and not in your own working directory
+([`spawn`](../crates/saeptum-microvm/src/vm.rs)).
+
 Keep `run_dir` short: `AF_UNIX` limits `<run_dir>/vm-<id>/v.sock` to at most
 `107` bytes with no ASCII whitespace or control characters, and
 [`check_socket_path`](../crates/saeptum-microvm/src/config.rs) refuses longer

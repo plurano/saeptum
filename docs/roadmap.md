@@ -2,10 +2,10 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Saeptum was started to bring three separate bounded-sandbox implementations
-under one Rust library interface, so each upstream repository keeps its own copy
-only until a Saeptum release covers it and then replaces that copy with a
-dependency on the release.
+Saeptum was started to bring two existing sandbox implementations, from Aegis OS
+and Epitrop, and a planned cluster one under one Rust library interface. Each
+upstream repository keeps its own copy only until a Saeptum release covers it,
+and then depends on the release instead.
 
 ## What exists in the tree today
 

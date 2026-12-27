@@ -71,8 +71,11 @@ under `tools/deny/fixtures/`, mutant-exclusion expiry checks
 Bandit `nosec` checks ([`tools/check_nosec.py`](../tools/check_nosec.py)),
 ruleset required-check alignment
 ([`tools/check_required_checks.py`](../tools/check_required_checks.py)),
-public-API semver checks ([`tools/semver_scope.py`](../tools/semver_scope.py)),
-and cyclomatic complexity ([`tools/complexity/run.py`](../tools/complexity/run.py)).
+the location of planted crates
+([`tools/check_planted_crates.py`](../tools/check_planted_crates.py)), the
+release download selftest ([`tools/fetch_release.py`](../tools/fetch_release.py)),
+the wording check of the agent files, public-API semver checks
+([`tools/semver_scope.py`](../tools/semver_scope.py)) and cyclomatic complexity ([`tools/complexity/run.py`](../tools/complexity/run.py)).
 
 Four workflows run under `.github/workflows/`. The first two run on pull
 requests and on pushes to `main`:
@@ -80,7 +83,8 @@ requests and on pushes to `main`:
 - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): `cargo fmt`,
   `cargo clippy --all-targets --all-features -- -D warnings`,
   `cargo test --all-features` with `RUSTFLAGS="-D warnings"`, `make licences`,
-  `make advisories` and `make complexity`. On pull requests only, also
+  `make advisories`, `make complexity` and the `nosec`, required-check,
+  planted-crate and release-download checks. On pull requests only, also
   `cargo-mutants` on changed code and `cargo-semver-checks` for
   `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`.
 - [`.github/workflows/reuse.yml`](../.github/workflows/reuse.yml): REUSE

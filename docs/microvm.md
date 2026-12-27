@@ -11,10 +11,12 @@ moved from Aegis OS `aegis-vesta-sandbox`
 
 ## What the crate gives
 
-- **Admission-gated launch**: `RunningVm::start` and `RunningVm::start_with`
-  accept a `&MicroVmInstance` from `saeptum_capsule::MicroVmController`, write
-  `vm-<id>/vm.json` and `console.log` inside `Launch.run_dir`, and spawn
-  Firecracker with `--no-api --config-file`
+- **Launch from a controller row**: `RunningVm::start` and
+  `RunningVm::start_with` take a `&MicroVmInstance`, write `vm-<id>/vm.json` and
+  `console.log` inside `Launch.run_dir`, and spawn Firecracker with
+  `--no-api --config-file`. They do not check where the row comes from. To keep
+  the admission limits, pass only rows that
+  `saeptum_capsule::MicroVmController` admitted
   ([`crates/saeptum-microvm/src/vm.rs`](../crates/saeptum-microvm/src/vm.rs)).
 - **Minimal machine configuration**: `config::render` emits `1` vCPU
   (`VCPU_COUNT = 1`), `smt: false`, `BOOT_ARGS`
@@ -23,15 +25,17 @@ moved from Aegis OS `aegis-vesta-sandbox`
   `VsockCid`
   ([`crates/saeptum-microvm/src/config.rs`](../crates/saeptum-microvm/src/config.rs)).
 - **Bounded host-to-guest exchange**: `RunningVm::exchange` polls the host Unix
-  socket up to `BOOT_BUDGET`, completes Firecracker's `CONNECT <port>\n` /
+  socket until `BOOT_BUDGET` has passed, completes Firecracker's `CONNECT <port>\n` /
   `OK <port>\n` handshake, sends one single-line UTF-8 request, reads one
-  bounded answer line within `EXCHANGE_BUDGET`, and turns a guest
-  `ERROR <reason>` line into `MicroVmError::Refused`
+  bounded answer line, and turns a guest `ERROR <reason>` line into
+  `MicroVmError::Refused`. `EXCHANGE_BUDGET` applies to the write and to the
+  read separately, so it is no limit for the whole exchange
   ([`crates/saeptum-microvm/src/vm.rs`](../crates/saeptum-microvm/src/vm.rs),
   [`crates/saeptum-microvm/src/line.rs`](../crates/saeptum-microvm/src/line.rs)).
 - **Deterministic teardown**: `RunningVm::stop` kills the child process, reaps
   it within `STOP_BUDGET`, and removes Unix socket files from the VM directory;
-  `Drop` kills and reaps the child if `stop` was not called
+  `Drop` kills and reaps the child if `stop` was not called. If `stop` runs into
+  `STOP_BUDGET`, `Drop` tries once more, so the call can take two budgets
   ([`crates/saeptum-microvm/src/vm.rs`](../crates/saeptum-microvm/src/vm.rs)).
 - **Guest `AF_VSOCK` responder**: `guest::serve` binds `VMADDR_CID_ANY` on the
   chosen port, answers up to `MAX_GUEST_CONNECTIONS` connections through any
@@ -79,10 +83,10 @@ process wait also has a time budget
 | :--- | :--- | :--- | :--- |
 | `VCPU_COUNT` | `1` | vCPUs configured per microVM (`smt: false`) | [`config.rs`](../crates/saeptum-microvm/src/config.rs) |
 | `MAX_SOCKET_PATH_BYTES` | `107` bytes | Longest `AF_UNIX` path accepted for `v.sock` | [`config.rs`](../crates/saeptum-microvm/src/config.rs) |
-| `BOOT_BUDGET` | `10` s | Deadline from process spawn to guest vsock acceptance; every `exchange` that starts later is refused | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
+| `BOOT_BUDGET` | `10` s | Time from process spawn in which a connection attempt may start; the check runs before each attempt, so an attempt can end later, and every later `exchange` is refused | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `HANDSHAKE_BUDGET` | `1` s | Read and write budget for one `CONNECT` / `OK` handshake | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
-| `EXCHANGE_BUDGET` | `5` s | Host budget for sending one request and reading one answer | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
-| `STOP_BUDGET` | `5` s | Deadline to reap a killed Firecracker process | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
+| `EXCHANGE_BUDGET` | `5` s | Host budget for each socket write and, separately, for reading the answer; checked before each read | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
+| `STOP_BUDGET` | `5` s | Budget for one attempt to reap a killed Firecracker process | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `POLL` / `MAX_POLLS` | `10` ms / `1000` | Poll interval and scalar poll cap on host waits | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `MAX_DIRECTORY_ENTRIES` | `64` | Directory entries swept when removing sockets on stop | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `MAX_ACK_BYTES` | `32` bytes | Byte cap on Firecracker's `OK <port>\n` handshake line | [`line.rs`](../crates/saeptum-microvm/src/line.rs) |
