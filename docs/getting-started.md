@@ -71,6 +71,11 @@ so it would look for a relative configuration, kernel or initramfs path there
 and not in your own working directory
 ([`spawn`](../crates/saeptum-microvm/src/vm.rs)).
 
+`run_dir` must exist before the first launch. A VM folder stays after its VM has
+stopped, and a launch refuses a `vm-<id>` folder that is already there. The
+numbers start at 100 again with each new controller, so use an empty `run_dir`
+or remove the old folders before a new run.
+
 Keep `run_dir` short: `AF_UNIX` limits `<run_dir>/vm-<id>/v.sock` to at most
 `107` bytes with no ASCII whitespace or control characters, and
 [`check_socket_path`](../crates/saeptum-microvm/src/config.rs) refuses longer

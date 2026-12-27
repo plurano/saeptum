@@ -78,7 +78,7 @@ the wording check of the agent files, public-API semver checks
 ([`tools/semver_scope.py`](../tools/semver_scope.py)) and cyclomatic complexity ([`tools/complexity/run.py`](../tools/complexity/run.py)).
 
 Four workflows run under `.github/workflows/`. The first two run on pull
-requests and on pushes to `main`:
+requests, on pushes to `main` and in the merge queue (`merge_group`):
 
 - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): `cargo fmt`,
   `cargo clippy --all-targets --all-features -- -D warnings`,
@@ -92,7 +92,8 @@ requests and on pushes to `main`:
 
 The other two build and publish this site:
 
-- [`.github/workflows/docs.yml`](../.github/workflows/docs.yml): on pull requests, unit tests for
+- [`.github/workflows/docs.yml`](../.github/workflows/docs.yml): on pull
+  requests and in the merge queue, unit tests for
   [`tools/docs/repo_links.py`](../tools/docs/repo_links.py) and
   `mkdocs build --strict`.
 - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml): runs that

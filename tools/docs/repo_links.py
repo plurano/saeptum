@@ -140,10 +140,12 @@ def without_repository_facts(html):
 # while it runs is not visible here.
 _OTHER_HOST = re.compile(r"(?!data:(?:image|font)/)[a-z][a-z0-9+.-]*:|[/\\]{2}", re.IGNORECASE)
 _ADDRESS_NOISE = re.compile(r"^[\x00-\x20]+|[\t\n\r]")
+# CSS reads each of these as one line end.
+_CSS_LINE_END = re.compile(r"\r\n|[\r\f]")
 # A comment sign inside a string starts no comment, so strings match first.
 _CSS_COMMENT = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|/\*.*?(?:\*/|\Z)""", re.DOTALL)
 _CSS_ESCAPE = re.compile(r"\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|(.))", re.IGNORECASE)
-_CSS_ADDRESS = re.compile(r"""(?:url\(|@import(?!\s*url\())\s*["']?\s*([^\s"')]+)""", re.IGNORECASE)
+_CSS_ADDRESS = re.compile(r"""(?:url\(|@import(?!\s*url\())\s*["']?([^"')]+)""", re.IGNORECASE)
 _CSS_IMAGE_SET = re.compile(r"image-set\(", re.IGNORECASE)
 _CSS_TOKEN = re.compile(r""""([^"]*)"|'([^']*)'|[()]""")
 # These hold a page of their own, and what that page loads is not checked.
@@ -207,6 +209,7 @@ def _css_addresses(css):
     A url() inside a quoted text counts as well: the check stops one harmless
     build rather than let a file from another host through.
     """
+    css = _CSS_LINE_END.sub("\n", css)
     css = _CSS_COMMENT.sub(lambda match: match.group(1) or " ", css)
     css = _CSS_ESCAPE.sub(_css_character, css)
     addresses = _CSS_ADDRESS.findall(css)

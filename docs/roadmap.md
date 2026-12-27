@@ -55,4 +55,5 @@ Dated exceptions in the repository carry explicit expiry dates:
   expiry dates, checked by
   [`tools/check_mutant_exclusions.py`](../tools/check_mutant_exclusions.py).
 - The exceptions in [`.standards.yaml`](../.standards.yaml) carry an `expires`
-  date each, in January and February 2027.
+  date each, in January and February 2027. `make audit` warns before a date is
+  reached and fails once an entry has expired.

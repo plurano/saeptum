@@ -222,6 +222,10 @@ class OtherHostsTest(unittest.TestCase):
             """<style>p { background: image-set(url("x.png") type("image/png"), "//example.org/x" 2x) }</style>""",
             r"""<style>p { background: image-set("a\")" 1x, "//example.org/x" 2x) }</style>""",
             r"<style>p { background: url(\68ttps://example.org/x.png) }</style>",
+            "<style>p { background: url(\\68\fttps://example.org/x.png) }</style>",
+            "<style>p { background: url(\\68\r\nttps://example.org/x.png) }</style>",
+            '<style>p { background: url("ht\ttps://example.org/x.png") }</style>',
+            r"<style>p { background: url(ht\9 tps://example.org/x.png) }</style>",
             r"<style>p { background: u\72 l(https://example.org/x.png) }</style>",
             r"<style>p { background: url(\/\/example.org/x.png) }</style>",
             """<style>p { content: "/*"; background: url(//example.org/x); quotes: "*/" }</style>""",
@@ -251,6 +255,8 @@ class OtherHostsTest(unittest.TestCase):
             """<style>p { background: image-set("x.png" 1x); content: "https://example.org" }</style>""",
             "<style>/* url(https://example.org/x.png) */ p { color: red }</style>",
             '<svg><path fill="url(#a)"/></svg>',
+            "<style>p { background: url( x.png ) }</style>",
+            "<style>p { background: url(\\78\f.png) }</style>",
             "<style>p { background: url(x.png) }</style><p>url(https://example.org/x.png)</p>",
         ):
             with self.subTest(text):
@@ -268,6 +274,7 @@ class OtherHostsTest(unittest.TestCase):
                 "p { background: url('//example.org/x') }",
                 "@import url('//example.org/x');",
                 "@import url(//example.org/x);",
+                "p { background: url(\\2f\f/example.org/x) }",
             ):
                 sheet.write_text(css, encoding="utf-8")
                 with self.subTest(css), self.assertRaisesRegex(ValueError, "assets/site.css loads //example.org/x;"):
