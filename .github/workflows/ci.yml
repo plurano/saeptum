@@ -233,7 +233,7 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Mutate the changed code
-        uses: plurano/horistes/actions/rust-mutation@210b95ed3f46036e6e6ef5af365278fc888a5c0b  # main
+        uses: plurano/horistes/actions/rust-mutation@b3a3c7782e842ca72437e84f3055c9eb37686c83  # main
         with:
           base-sha: ${{ github.event.pull_request.base.sha }}
           head-sha: ${{ github.event.pull_request.head.sha }}
