@@ -14,9 +14,10 @@ moved from Aegis OS `aegis-vesta-sandbox`
 - **Launch from a controller row**: `RunningVm::start` and
   `RunningVm::start_with` take a `&MicroVmInstance`, write `vm-<id>/vm.json` and
   `console.log` inside `Launch.run_dir`, and spawn Firecracker with
-  `--no-api --config-file`. They do not check where the row comes from. To keep
-  the admission limits, pass only rows that
-  `saeptum_capsule::MicroVmController` admitted
+  `--no-api --config-file`. They do not check where the row comes from or
+  whether it already runs. To keep the admission limits, pass only rows that
+  `saeptum_capsule::MicroVmController` admitted, and start each row once: a row
+  can be copied, and the controller does not count started processes
   ([`crates/saeptum-microvm/src/vm.rs`](../crates/saeptum-microvm/src/vm.rs)).
 - **Minimal machine configuration**: `config::render` emits `1` vCPU
   (`VCPU_COUNT = 1`), `smt: false`, `BOOT_ARGS`
@@ -85,7 +86,7 @@ process wait also has a time budget
 | `MAX_SOCKET_PATH_BYTES` | `107` bytes | Longest `AF_UNIX` path accepted for `v.sock` | [`config.rs`](../crates/saeptum-microvm/src/config.rs) |
 | `BOOT_BUDGET` | `10` s | Time from process spawn in which a connection attempt may start; the check runs before each attempt, so an attempt can end later, and every later `exchange` is refused | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `HANDSHAKE_BUDGET` | `1` s | Read and write budget for one `CONNECT` / `OK` handshake | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
-| `EXCHANGE_BUDGET` | `5` s | Host budget for each socket write and, separately, for reading the answer; checked before each read | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
+| `EXCHANGE_BUDGET` | `5` s | Host budget for each socket write and, separately, for reading the answer; the check runs before each read, so a last read can end up to one more budget later | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `STOP_BUDGET` | `5` s | Budget for one attempt to reap a killed Firecracker process | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `POLL` / `MAX_POLLS` | `10` ms / `1000` | Poll interval and scalar poll cap on host waits | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |
 | `MAX_DIRECTORY_ENTRIES` | `64` | Directory entries swept when removing sockets on stop | [`vm.rs`](../crates/saeptum-microvm/src/vm.rs) |

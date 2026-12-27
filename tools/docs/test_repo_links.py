@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from markdown import Markdown
+from markdown.treeprocessors import Treeprocessor
 from repo_links import (
     _Links,
     on_config,
@@ -50,6 +51,23 @@ class ResolveTest(unittest.TestCase):
             f"{FORGE}/blob/main/docs/compliance/draft.md?plain=1#L10",
         )
         self.assertEqual(link("adr/?q=x#part"), "adr/README.md?q=x#part")
+
+    def test_reserved_characters_stay_encoded(self):
+        """A file name may hold the characters that end a path in an address."""
+        for name, address in (
+            ("a#1.md", "a%231.md"),
+            ("a?.md", "a%3F.md"),
+            ("a%20.md", "a%2520.md"),
+            ("ä b", "%C3%A4%20b"),
+        ):
+            with self.subTest(name):
+                rewritten = resolve(
+                    address, "guide.md", "docs", PUBLISHED, {f"docs/{name}": "file"}.get, (FORGE, "main")
+                )
+                self.assertEqual(rewritten, f"{FORGE}/blob/main/docs/{address}")
+        published = PUBLISHED | {"a#1/index.md"}
+        rewritten = resolve("a%231/", "guide.md", "docs", published, {"docs/a#1": "directory"}.get, (FORGE, "main"))
+        self.assertEqual(rewritten, "a%231/index.md")
 
     def test_source_directory_goes_to_the_forge_tree(self):
         """A source directory is linked as a forge tree."""
@@ -132,9 +150,21 @@ class StateTest(unittest.TestCase):
         self.assertEqual(state.rewrite("../src"), f"{FORGE}/tree/trunk/src")
         self.assertEqual(state.rewrite("../src/gone.rs"), "../src/gone.rs")
 
+    def test_links_are_rewritten_before_mkdocs_checks_them(self):
+        """A processor at the priority MkDocs uses sees the forge address."""
+        config = on_config(self.config())
+        on_page_markdown("text", PAGE, config, [])
+        seen = []
+        check = Treeprocessor()
+        check.run = lambda root: seen.extend(a.get("href") for a in root.iter("a"))
+        renderer = Markdown(extensions=config["markdown_extensions"])
+        renderer.treeprocessors.register(check, "check", 0)
+        renderer.convert("[x](../src/lib.rs)")
+        self.assertEqual(seen, [f"{FORGE}/blob/trunk/src/lib.rs"])
+
     def test_configuration_without_address_or_branch_is_refused(self):
         """Without a forge address or a branch the build stops."""
-        for changes in ({"repo_url": None}, {"edit_uri": None}, {"edit_uri": "edit"}):
+        for changes in ({"repo_url": None}, {"edit_uri": None}, {"edit_uri": "edit"}, {"edit_uri": "edit//docs/"}):
             with self.subTest(changes), self.assertRaisesRegex(ValueError, "repo_url and edit_uri"):
                 on_config(self.config(**changes))
 
@@ -178,6 +208,22 @@ class OtherHostsTest(unittest.TestCase):
             '<svg><image href="https://example.org/x.svg"/></svg>',
             '<p style="background: url(https://example.org/x.png)">x</p>',
             '<style>@import "https://example.org/x.css";</style>',
+            '<style>@import url("https://example.org/x.css");</style>',
+            "<style>@import url(//example.org/x.css);</style>",
+            '<style>@import/**/"https://example.org/x.css";</style>',
+            """<p style="background: image-set('x.png' 1x, 'https://example.org/x.png' 2x)">x</p>""",
+            """<p style="background: image-set('data:image/png;base64,eA' 1x, '//example.org/x' 2x)">x</p>""",
+            r"<style>p { background: url(\68ttps://example.org/x.png) }</style>",
+            r"<style>p { background: u\72 l(https://example.org/x.png) }</style>",
+            r"<style>p { background: url(\/\/example.org/x.png) }</style>",
+            """<style>p { content: "/*"; background: url(//example.org/x); quotes: "*/" }</style>""",
+            '<svg><script href="https://example.org/x.js"></script></svg>',
+            '<svg><path fill="url(https://example.org/x.svg#a)"/></svg>',
+            '<img alt="x" src="ht\ntps://example.org/x.svg">',
+            '<img alt="x" src="ftp://example.org/x.svg">',
+            '<base href="https://example.org/">',
+            '<iframe srcdoc="&lt;img src=https://example.org/x.png&gt;"></iframe>',
+            """<style>p { content: "url(https://example.org/x.png)" }</style>""",
         ):
             with self.subTest(html), self.assertRaisesRegex(ValueError, "guide.md loads"):
                 on_post_page(html, page=PAGE, config=None)
@@ -193,6 +239,9 @@ class OtherHostsTest(unittest.TestCase):
             '<link rel="canonical" href="https://example.org/guide/">',
             '<img alt="x" srcset="x.png 1x, y.png 2x">',
             '<!-- <img src="https://example.org/x.svg"> -->',
+            '<img alt="x" src="data:image/png;base64,eA==">',
+            "<style>/* url(https://example.org/x.png) */ p { color: red }</style>",
+            '<svg><path fill="url(#a)"/></svg>',
             "<style>p { background: url(x.png) }</style><p>url(https://example.org/x.png)</p>",
         ):
             with self.subTest(text):
@@ -206,9 +255,14 @@ class OtherHostsTest(unittest.TestCase):
             sheet.parent.mkdir()
             sheet.write_text("p { background: url('../x.png') }", encoding="utf-8")
             on_post_build({"site_dir": folder})
-            sheet.write_text("p { background: url('//example.org/x.png') }", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "assets/site.css loads //example.org/x.png"):
-                on_post_build({"site_dir": folder})
+            for css in (
+                "p { background: url('//example.org/x') }",
+                "@import url('//example.org/x');",
+                "@import url(//example.org/x);",
+            ):
+                sheet.write_text(css, encoding="utf-8")
+                with self.subTest(css), self.assertRaisesRegex(ValueError, "assets/site.css loads //example.org/x;"):
+                    on_post_build({"site_dir": folder})
 
 
 if __name__ == "__main__":

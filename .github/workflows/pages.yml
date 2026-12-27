@@ -12,6 +12,12 @@ name: Publish the site
 permissions:
   contents: read
 
+# Runs on main go one after the other and are not stopped, so an older site
+# never replaces a newer one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build
@@ -25,10 +31,6 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    # Pages takes one deployment at a time, and one that writes is not stopped.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

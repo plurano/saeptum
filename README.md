@@ -20,8 +20,8 @@ Saeptum is a Rust library for programs that run untrusted or heavy jobs inside a
 </div>
 
 Requests are checked against fixed limits: memory and labels for microVMs and
-capsules, capabilities for capsules. Reading an answer, writing a request and
-stopping the process each have a time budget.
+capsules, capabilities for capsules. Each wait has a time budget: one write to
+the guest, reading the answer, and one attempt to stop the process.
 
 > **Status:** early, no release and no published crate yet.
 >

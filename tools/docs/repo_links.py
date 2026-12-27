@@ -16,7 +16,7 @@ import posixpath
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from markdown.extensions import Extension
 from markdown.treeprocessors import Treeprocessor
@@ -50,10 +50,10 @@ def resolve(link, page, docs, published, exists, base):
         for name in DIRECTORY_PAGES:
             candidate = posixpath.normpath(posixpath.join(inside, name))
             if candidate in published:
-                return posixpath.relpath(candidate, posixpath.dirname(page) or ".") + rest
+                return quote(posixpath.relpath(candidate, posixpath.dirname(page) or ".")) + rest
     view = "tree" if kind == "directory" else "blob"
     repository, branch = base
-    suffix = "" if target == "." else f"/{target}"
+    suffix = "" if target == "." else f"/{quote(target)}"
     return f"{repository}/{view}/{branch}{suffix}{rest}"
 
 
@@ -81,10 +81,10 @@ class _State(Extension):
         super().__init__()
         self.root = Path(config["config_file_path"]).resolve().parent
         self.docs = Path(config["docs_dir"]).resolve().relative_to(self.root).as_posix()
-        branch = (config["edit_uri"] or "").split("/")[1:2]
+        branch = "".join((config["edit_uri"] or "").split("/")[1:2])
         if not config["repo_url"] or not branch:
             raise ValueError("repo_links.py needs repo_url and edit_uri (edit/<branch>/docs/) in mkdocs.yml")
-        self.base = (config["repo_url"].rstrip("/"), branch[0])
+        self.base = (config["repo_url"].rstrip("/"), branch)
         self.page = "index.md"
         self.published = frozenset()
 
@@ -135,22 +135,59 @@ def without_repository_facts(html):
 
 
 # MkDocs checks relative addresses only, so it accepts a file from another host.
-_OTHER_HOST = re.compile(r"\s*(?:https?:)?[/\\]{2}", re.IGNORECASE)
-_CSS_ADDRESS = re.compile(r"""(?:url\(|@import)\s*["']?\s*([^\s"')]+)""", re.IGNORECASE)
+# An address that names a scheme or a host is refused, except data in the page.
+_OTHER_HOST = re.compile(r"(?!data:)[a-z][a-z0-9+.-]*:|[/\\]{2}", re.IGNORECASE)
+_ADDRESS_NOISE = re.compile(r"^[\x00-\x20]+|[\t\n\r]")
+# A comment sign inside a string starts no comment, so strings match first.
+_CSS_COMMENT = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|/\*.*?(?:\*/|\Z)""", re.DOTALL)
+_CSS_ESCAPE = re.compile(r"\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|(.))", re.IGNORECASE)
+_CSS_ADDRESS = re.compile(r"""(?:url\(|@import(?!\s*url\())\s*["']?\s*([^\s"')]+)""", re.IGNORECASE)
+_CSS_IMAGE_SET = re.compile(r"image-set\(([^}]*)", re.IGNORECASE)
+_CSS_STRING = re.compile(r"""["']([^"']*)["']""")
 _LOADING_ATTRIBUTES = frozenset({"background", "poster", "src"})
 _LOADING_ELEMENTS = frozenset(
     {
+        ("base", "href"),
         ("feimage", "href"),
         ("feimage", "xlink:href"),
         ("image", "href"),
         ("image", "xlink:href"),
         ("object", "data"),
+        ("script", "href"),
+        ("script", "xlink:href"),
         ("use", "href"),
         ("use", "xlink:href"),
     }
 )
+# SVG takes these properties as attributes too, each with a url() of its own.
+_CSS_ATTRIBUTES = frozenset(
+    {"clip-path", "cursor", "fill", "filter", "marker-end", "marker-mid", "marker-start", "mask", "stroke", "style"}
+)
 # The browser only notes these relations of a <link>. It may fetch any other.
 _NOTED_RELATIONS = frozenset({"alternate", "author", "canonical", "edit", "help", "license", "me", "next", "prev"})
+
+
+def _css_character(escape):
+    """Return the text one CSS escape stands for."""
+    number, newline, character = escape.groups()
+    if number:
+        code = int(number, 16)
+        return chr(code) if code <= 0x10FFFF else "\ufffd"
+    return "" if newline else character
+
+
+def _css_addresses(css):
+    """Return the addresses a style sheet loads: url(), @import and image-set().
+
+    A url() inside a quoted text counts as well: the check stops one harmless
+    build rather than let a file from another host through.
+    """
+    css = _CSS_COMMENT.sub(lambda match: match.group(1) or " ", css)
+    css = _CSS_ESCAPE.sub(_css_character, css)
+    addresses = _CSS_ADDRESS.findall(css)
+    for candidates in _CSS_IMAGE_SET.findall(css):
+        addresses.extend(_CSS_STRING.findall(candidates))
+    return addresses
 
 
 class _Loads(HTMLParser):
@@ -160,6 +197,7 @@ class _Loads(HTMLParser):
         """Start with no address."""
         super().__init__()
         self.addresses = []
+        self.holds_page = False
         self.in_style = False
 
     def handle_starttag(self, tag, attrs):
@@ -167,12 +205,13 @@ class _Loads(HTMLParser):
         self.in_style = tag == "style"
         for name, value in attrs:
             text = value or ""
+            self.holds_page = self.holds_page or name == "srcdoc"
             if name in _LOADING_ATTRIBUTES or (tag, name) in _LOADING_ELEMENTS:
                 self.addresses.append(text)
             elif name in ("srcset", "imagesrcset"):
                 self.addresses.extend(re.split(r"[\s,]+", text))
-            elif name == "style":
-                self.addresses.extend(_CSS_ADDRESS.findall(text))
+            elif name in _CSS_ATTRIBUTES:
+                self.addresses.extend(_css_addresses(text))
         if tag == "link":
             self.add_link(dict(attrs))
 
@@ -183,7 +222,7 @@ class _Loads(HTMLParser):
     def handle_data(self, data):
         """Collect the addresses in a style element."""
         if self.in_style:
-            self.addresses.extend(_CSS_ADDRESS.findall(data))
+            self.addresses.extend(_css_addresses(data))
 
     def add_link(self, attributes):
         """Collect the address of a link element the browser may fetch."""
@@ -195,7 +234,7 @@ class _Loads(HTMLParser):
 def _refuse(addresses, name):
     """Raise ValueError for the first address on another host."""
     for address in addresses:
-        if _OTHER_HOST.match(address):
+        if _OTHER_HOST.match(_ADDRESS_NOISE.sub("", address)):
             raise ValueError(f"{name} loads {address.strip()}; keep the file under docs/")
 
 
@@ -204,6 +243,8 @@ def refuse_other_hosts(html, name):
     loads = _Loads()
     loads.feed(html)
     loads.close()
+    if loads.holds_page:
+        raise ValueError(f"{name} loads a page written in a srcdoc attribute; keep it as a file under docs/")
     _refuse(loads.addresses, name)
 
 
@@ -223,4 +264,4 @@ def on_post_build(config):
     """Refuse a style sheet of the built site that loads a file from another host."""
     site = Path(config["site_dir"])
     for sheet in sorted(site.rglob("*.css")):
-        _refuse(_CSS_ADDRESS.findall(sheet.read_text(encoding="utf-8")), sheet.relative_to(site).as_posix())
+        _refuse(_css_addresses(sheet.read_text(encoding="utf-8")), sheet.relative_to(site).as_posix())

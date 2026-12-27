@@ -49,7 +49,7 @@ It fetches no artefacts and sets up no host privileges on its own.
   [`crates/saeptum-microvm/src/guest.rs`](../crates/saeptum-microvm/src/guest.rs)).
 - **KVM access**: running a real Firecracker microVM requires read and write
   access to `/dev/kvm` on an `x86_64` or `aarch64` host
-  ([`crates/saeptum-microvm/src/guest/boot.rs`](../crates/saeptum-microvm/src/guest/boot.rs)).
+  ([Firecracker's own guide](https://github.com/firecracker-microvm/firecracker/blob/main/docs/getting-started.md)).
   The crate's own test suite uses Unix-domain socket fixtures and stub scripts,
   so `cargo test -p saeptum-microvm` runs on Linux without booting a guest
   ([`crates/saeptum-microvm/tests/running_vm.rs`](../crates/saeptum-microvm/tests/running_vm.rs)).
