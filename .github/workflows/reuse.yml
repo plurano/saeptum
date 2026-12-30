@@ -22,4 +22,4 @@ permissions:
 jobs:
   licence:
     name: Licence
-    uses: plurano/horistes/.github/workflows/licence.yml@a9cbdf20b9dce922260bcfc9adaaa07a22c88ad6  # main
+    uses: plurano/horistes/.github/workflows/licence.yml@811eed0d24ef558f4d1f9a29b2c92756e07ca43f  # main
